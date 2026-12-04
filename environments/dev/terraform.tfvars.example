@@ -1,0 +1,4 @@
+location            = "centralindia"
+environment         = "dev"
+project_name        = "enterprise-hybrid-network"
+resource_group_name = "rg-enterprise-hybrid-dev"
