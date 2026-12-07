@@ -173,3 +173,90 @@ resource "azurerm_subnet_network_security_group_association" "prod_db" {
   subnet_id                 = module.prod_db_subnet.subnet_id
   network_security_group_id = module.prod_db_nsg.nsg_id
 }
+
+############## Dev Web NSG creation #############
+
+module "dev_web_nsg" {
+  source = "../../modules/nsg"
+
+  nsg_name            = "nsg-dev-web-dev"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.main.name
+
+  security_rules = [
+    {
+      name                       = "Allow-HTTP-From-OnPrem"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "80"
+      source_address_prefix      = "192.168.8.0/24"
+      destination_address_prefix = "10.252.1.0/24"
+    },
+    {
+      name                       = "Allow-HTTPS-From-OnPrem"
+      priority                   = 110
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "443"
+      source_address_prefix      = "192.168.8.0/24"
+      destination_address_prefix = "10.252.1.0/24"
+    }
+  ]
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+    NetworkRole = "Development-Web"
+  }
+}
+
+############# Dev Web NSG Association ###########
+
+resource "azurerm_subnet_network_security_group_association" "dev_web" {
+  subnet_id                 = module.dev_web_subnet.subnet_id
+  network_security_group_id = module.dev_web_nsg.nsg_id
+}
+
+############## Dev App NSG creation #############
+
+module "dev_app_nsg" {
+  source = "../../modules/nsg"
+
+  nsg_name            = "nsg-dev-app-dev"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.main.name
+
+  security_rules = [
+    {
+      name                       = "Allow-App-From-Dev-Web"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "8080"
+      source_address_prefix      = "10.252.1.0/24"
+      destination_address_prefix = "10.252.2.0/24"
+    }
+  ]
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+    NetworkRole = "Development-App"
+  }
+}
+
+############# Dev App NSG Association ###########
+
+resource "azurerm_subnet_network_security_group_association" "dev_app" {
+  subnet_id                 = module.dev_app_subnet.subnet_id
+  network_security_group_id = module.dev_app_nsg.nsg_id
+}
